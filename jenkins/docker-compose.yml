@@ -1,6 +1,13 @@
 services:
   jenkins:
-    build: .
+    build:
+      context: .
+      # Same reason the app repos' Jenkinsfiles pass --network=host: this
+      # host's Docker bridge reaches the internet at ~2.7 MB/min against
+      # ~11.3 MB/min on its own stack, measured on the same wheel. The
+      # plugin-install layer here downloads well over 100MB, so on the
+      # bridge it takes the better part of an hour.
+      network: host
     restart: unless-stopped
     ports:
       - "8080:8080"

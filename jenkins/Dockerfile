@@ -9,6 +9,14 @@ RUN echo "precedence ::ffff:0:0/96  100" >> /etc/gai.conf
 # Docker CLI (jobs talk to the host's Docker daemon via the socket mounted
 # in docker-compose.yml, no dockerd running in this container) + git (the
 # base image doesn't bundle a git binary the Git plugin can shell out to).
+#
+# buildx ships as its own package, and on Docker 23+ `docker build` is an
+# alias for `docker buildx build` — so without it there is no path to
+# BuildKit at all, and DOCKER_BUILDKIT=1 fails with "BuildKit is enabled
+# but the buildx component is missing or broken". The app Dockerfiles need
+# it: their pip layers use `RUN --mount=type=cache`, which the classic
+# builder rejects as invalid rather than ignoring. Easy to miss locally,
+# where Docker Desktop and most distro packages bundle buildx already.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl gnupg git \
     && install -m 0755 -d /etc/apt/keyrings \
@@ -17,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo $VERSION_CODENAME) stable" \
       > /etc/apt/sources.list.d/docker.list \
     && apt-get update \
-    && apt-get install -y --no-install-recommends docker-ce-cli \
+    && apt-get install -y --no-install-recommends docker-ce-cli docker-buildx-plugin \
     && rm -rf /var/lib/apt/lists/*
 
 # kustomize — the Jenkinsfile's manifest-bump stage uses
